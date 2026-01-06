@@ -1,0 +1,77 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  ADMIN
+  BARBERO
+}
+
+enum EstadoServicio {
+  EN_PROCESO
+  FINALIZADO
+}
+
+model Usuario {
+  id        String   @id @default(uuid()) @db.Uuid
+  nombre    String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(150)
+  password  String   @db.Text
+  rol       Rol
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+
+  serviciosRealizados ServicioRealizado[]
+
+  @@map("usuarios")
+}
+
+model Cliente {
+  id        String   @id @default(uuid()) @db.Uuid
+  nombre    String   @db.VarChar(100)
+  telefono  String?  @db.VarChar(20)
+  email     String?  @db.VarChar(150)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+
+  serviciosRealizados ServicioRealizado[]
+
+  @@map("clientes")
+}
+
+model Servicio {
+  id              String   @id @default(uuid()) @db.Uuid
+  nombre          String   @db.VarChar(100)
+  precio          Decimal  @db.Decimal(10, 2)
+  duracionEstimada Int?     @map("duracion_estimada")
+  activo          Boolean  @default(true)
+
+  serviciosRealizados ServicioRealizado[]
+
+  @@map("servicios")
+}
+
+model ServicioRealizado {
+  id          String          @id @default(uuid()) @db.Uuid
+  clienteId   String          @map("cliente_id") @db.Uuid
+  servicioId  String          @map("servicio_id") @db.Uuid
+  barberoId   String          @map("barbero_id") @db.Uuid
+  precio      Decimal         @db.Decimal(10, 2)
+  estado      EstadoServicio
+  fechaInicio DateTime        @default(now()) @map("fecha_inicio") @db.Timestamp(6)
+  fechaFin    DateTime?       @map("fecha_fin") @db.Timestamp(6)
+
+  cliente  Cliente  @relation(fields: [clienteId], references: [id])
+  servicio Servicio @relation(fields: [servicioId], references: [id])
+  barbero  Usuario  @relation(fields: [barberoId], references: [id])
+
+  @@map("servicios_realizados")
+}
+
